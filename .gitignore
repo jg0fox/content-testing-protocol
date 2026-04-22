@@ -1,0 +1,18 @@
+# Local-only files (V1 kept locally for reference, not published)
+index-v1.html
+seed-prompt.txt
+
+# OS and editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Secrets (defensive; this project has none in files)
+.env
+.env.*
+*.key
+
+# Vercel local metadata (if you ever run `vercel` CLI locally)
+.vercel

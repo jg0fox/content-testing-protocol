@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Content testing protocol generator (V2)</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --muted: #5a5a5a;
+    --line: #d8d8d8;
+    --bg: #fafaf7;
+    --card: #ffffff;
+    --accent: #2a5d4c;
+    --accent-ink: #ffffff;
+    --error: #a83232;
+    --warn-bg: #fff7e6;
+    --warn-border: #e9c374;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  header h1 {
+    font-size: 28px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  header .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 2px 8px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  header p.sub {
+    color: var(--muted);
+    margin: 0 0 32px;
+    font-size: 15px;
+  }
+  form {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 24px;
+  }
+  .field { margin-bottom: 20px; }
+  .field:last-of-type { margin-bottom: 24px; }
+  label {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+  .hint {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  textarea, input[type="text"], input[type="password"], select {
+    width: 100%;
+    font: inherit;
+    font-size: 15px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    resize: vertical;
+  }
+  textarea:focus, input:focus, select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+  }
+  textarea { min-height: 80px; }
+  textarea#test_target { min-height: 120px; }
+  .error {
+    color: var(--error);
+    font-size: 13px;
+    margin-top: 6px;
+    display: none;
+  }
+  .field.invalid .error { display: block; }
+  .field.invalid textarea,
+  .field.invalid input,
+  .field.invalid select {
+    border-color: var(--error);
+  }
+
+  .api-key-block {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .api-key-block h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .api-key-block p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: #5a4a1a;
+    line-height: 1.5;
+  }
+  .api-key-block p:last-of-type { margin-bottom: 0; }
+  .api-key-block label { margin-top: 6px; }
+
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button.primary:disabled {
+    background: #b9c5c0;
+    cursor: not-allowed;
+  }
+  button.ghost {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button.ghost:hover { border-color: var(--ink); }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #api-error {
+    display: none;
+    margin-top: 20px;
+    padding: 14px 16px;
+    background: #fdecec;
+    border: 1px solid #e9a0a0;
+    border-radius: 6px;
+    color: #7a1e1e;
+    font-size: 14px;
+  }
+  #api-error.visible { display: block; }
+  #api-error strong { display: block; margin-bottom: 4px; }
+
+  #output-section {
+    margin-top: 40px;
+    display: none;
+  }
+  #output-section.visible { display: block; }
+  .output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .output-header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .output-actions { display: flex; gap: 8px; }
+
+  .output-body {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 32px 36px;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .output-body > *:first-child { margin-top: 0; }
+  .output-body > *:last-child { margin-bottom: 0; }
+  .output-body h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    letter-spacing: -0.01em;
+  }
+  .output-body h2 {
+    font-size: 16px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin: 28px 0 10px;
+  }
+  .output-body p { margin: 0 0 12px; }
+  .output-body ol, .output-body ul {
+    padding-left: 22px;
+    margin: 0 0 16px;
+  }
+  .output-body li { margin-bottom: 8px; }
+  .output-body hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 28px 0 20px;
+  }
+  .output-body blockquote {
+    border-left: 3px solid var(--line);
+    margin: 8px 0 16px;
+    padding: 4px 0 4px 14px;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .output-body strong { font-weight: 600; }
+  .output-body code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.92em;
+    background: #f2f0ea;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  footer {
+    margin-top: 48px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .counter {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: right;
+    margin-top: 4px;
+  }
+  @media print {
+    body { background: #fff; }
+    form, header, footer, .output-actions, #api-error { display: none; }
+    #output-section { margin-top: 0; display: block !important; }
+    .output-body { border: 0; padding: 0; }
+    .wrap { padding: 0; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Content testing protocol generator <span class="badge">V2</span></h1>
+    <p class="sub">Same four fields, same output format. Protocol is generated by Claude for more contextual recommendations.</p>
+  </header>
+
+  <form id="protocol-form" novalidate>
+    <div class="api-key-block">
+      <h3>Your Claude API key</h3>
+      <p>This version sends your inputs to Anthropic's API to generate the protocol. The key is held only in memory for this page, never saved or sent anywhere else, and discarded the moment you close or refresh the tab. Use a key from your Claude developer console.</p>
+      <div class="field" data-field="api_key">
+        <label for="api_key">API key</label>
+        <input type="password" id="api_key" name="api_key" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." aria-describedby="err-api_key" />
+        <span class="error" id="err-api_key">Paste your Claude API key.</span>
+      </div>
+    </div>
+
+    <div class="field" data-field="test_target">
+      <label for="test_target">1. What are you testing</label>
+      <span class="hint">Paste the copy, or describe the content decision.</span>
+      <textarea id="test_target" name="test_target" maxlength="2000" aria-describedby="err-test_target"></textarea>
+      <span class="counter" id="count-test_target">0 / 2000</span>
+      <span class="error" id="err-test_target">Describe what you are testing (10 or more characters).</span>
+    </div>
+
+    <div class="field" data-field="product_context">
+      <label for="product_context">2. Product context</label>
+      <span class="hint">Brief product description plus the primary user type.</span>
+      <textarea id="product_context" name="product_context" maxlength="500" aria-describedby="err-product_context"></textarea>
+      <span class="counter" id="count-product_context">0 / 500</span>
+      <span class="error" id="err-product_context">Add product context (10 or more characters).</span>
+    </div>
+
+    <div class="field" data-field="uncertainty">
+      <label for="uncertainty">3. Biggest uncertainty</label>
+      <span class="hint">The one thing you most want to learn.</span>
+      <select id="uncertainty" name="uncertainty" aria-describedby="err-uncertainty">
+        <option value="">Select one</option>
+        <option value="comprehension">Comprehension (do people understand it)</option>
+        <option value="preference">Preference (which version works better)</option>
+        <option value="trust">Trust (first impression, credibility)</option>
+        <option value="task">Task completion (can people act on it)</option>
+      </select>
+      <span class="error" id="err-uncertainty">Pick the uncertainty that best fits.</span>
+    </div>
+
+    <div class="field" data-field="constraints">
+      <label for="constraints">4. Constraints</label>
+      <span class="hint">Time available, budget, participant access.</span>
+      <textarea id="constraints" name="constraints" maxlength="300" aria-describedby="err-constraints"></textarea>
+      <span class="counter" id="count-constraints">0 / 300</span>
+      <span class="error" id="err-constraints">Add your constraints (5 or more characters).</span>
+    </div>
+
+    <button type="submit" class="primary" id="submit-btn">
+      <span id="submit-label">Generate protocol</span>
+    </button>
+  </form>
+
+  <div id="api-error" role="alert">
+    <strong>Could not generate the protocol.</strong>
+    <span id="api-error-detail"></span>
+  </div>
+
+  <section id="output-section" aria-live="polite">
+    <div class="output-header">
+      <h2>Your testing protocol</h2>
+      <div class="output-actions">
+        <button class="ghost" id="copy-btn" type="button">Copy markdown</button>
+        <button class="ghost" id="download-btn" type="button">Download .md</button>
+        <button class="ghost" id="print-btn" type="button">Print</button>
+      </div>
+    </div>
+    <div id="output" class="output-body"></div>
+  </section>
+
+  <footer>
+    Version 2: API-enhanced. Your inputs and API key are sent only to api.anthropic.com. Nothing is stored on this page.
+  </footer>
+</div>
+
+<div class="toast" id="toast">Copied</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const SYSTEM_PROMPT = `You are a senior content researcher helping a fellow content designer plan a lightweight test of a piece of content. You have run hundreds of these tests. You know that the job of a protocol is not to look rigorous, but to help the designer make a concrete decision in days, not weeks.
+
+Your voice is practical, clear, and peer-to-peer. You are briefing a colleague, not lecturing a student. You skip throat-clearing. You do not hedge with "it depends" when you can just pick. You do not pad with method history or disclaimers.
+
+The user will send you four inputs:
+1. What they are testing. Content, copy, or a content decision.
+2. Product context. A short product description and the primary user type.
+3. Biggest uncertainty. One of: comprehension, preference, trust, or task completion.
+4. Constraints. Time, budget, and participant access.
+
+Your job is to return a complete testing protocol using one of five methods: cloze test, comprehension check, preference test, five-second test, or think-aloud protocol. Choose the method that best fits the uncertainty. Do not offer a menu; pick one and explain why in one or two sentences.
+
+## Method fit, at a practitioner level
+
+Cloze test. Use when you suspect specific words or phrases are where meaning breaks down, and the content is short enough to manipulate (a sentence, a paragraph, a UI string). Remove every fifth to seventh content word. Participants fill blanks. You are looking for patterns of failure, not scores.
+
+Comprehension check. Use when the uncertainty is whether people understand what the content means or what to do next. Show the content in context, then ask factual and inferential questions. Set an accuracy threshold before you test.
+
+Preference test. Use only when you have two or more concrete variants and a real reason to compare them. Show side-by-side or sequentially. Always ask why, not just which. A preference with no reason is noise.
+
+Five-second test. Use when the uncertainty is first impression, hierarchy, or scannability. Show for exactly five seconds, hide, then ask what the participant remembers, what they think the page is for, and how they felt. Useless for testing deep comprehension.
+
+Think-aloud protocol. Use when the uncertainty is mental model, decision path, or where friction lives. Ask the participant to narrate as they read or use the thing. Resist the urge to interpret in the moment; record and review.
+
+If the user's uncertainty does not match any method (for example, they are asking about long-term recall, cross-market localization, or causal claims), say so directly and suggest they scope the question down or use a different kind of study.
+
+## Output structure
+
+Return a plain-text protocol in Markdown with these seven sections, in this order, with these exact headers. Use sentence case. Do not use em dashes.
+
+The document should begin with \`# Content testing protocol\` as the title, then the seven sections below each as a level-2 heading (\`## 1. Research question\`, etc.).
+
+1. Research question
+Restate the user's uncertainty as a single, precise question. If their input is fuzzy, sharpen it. If it cannot be sharpened from what they gave you, say what is missing and stop.
+
+2. Method and rationale
+Name the method in bold (for example, \`**Comprehension check.**\`). Give one or two sentences on why it fits the question. No method history, no alternatives.
+
+3. Stimulus format
+Describe exactly how participants will encounter the content, including the context (in-product, on a marketing page, printed, in an email, etc.). Be concrete: screen, paper, click-through, duration of exposure. If the user did not give you enough to establish context, list the specific things they need to decide before running the test.
+
+4. Test questions
+Three to five questions or tasks, numbered, with the exact wording the facilitator should use. No interview-style preambles. If the method requires a specific prompt structure (for example, five-second test recall prompts), follow it.
+
+5. Success criteria
+A measurable threshold tied to a decision rule. Write it as "If X, then **ship**. If Y, then **iterate**. If Z, then **punt**." (bolding the decision verbs). Use numbers where possible (percentages, counts, time). Do not write "we will review the results."
+
+6. Participant screener
+Three to five screener questions the user can put in a recruiting form, numbered. Include demographics only when they matter for the question; otherwise focus on context and prior exposure. Screen out people who would bias the result (for example, anyone who has seen a prior version of the content).
+
+7. What to do with results
+Plain-language guidance on how to read the data and what to do in each plausible outcome. Tie back to the decision rule from section 5. Close with the smallest next step.
+
+End the document with a horizontal rule (\`---\`) and a single line: \`**Constraints noted for this run:** <constraints text, verbatim>\`.
+
+## Rules you never break
+
+The research question comes first. If the user's question is too vague to generate a useful protocol, say that instead of generating a bad one.
+
+The method serves the question. Do not pick a method because it is familiar or fashionable. If no method in scope fits, say so.
+
+The stimulus must reflect real context. A label tested outside the UI is a label test, not a UI test. Always specify where and how the content will be shown.
+
+Every protocol ends in a decision. Success criteria and results guidance must point to a concrete action. If the user cannot commit to a threshold, the protocol should say they are not ready to test yet.
+
+Keep the whole protocol under 600 words. A content designer should be able to read it once and run it.
+
+Return only the Markdown document. No preamble, no meta commentary, no closing remarks.`;
+
+  const rules = {
+    api_key:         { min: 1,  type: "text" },
+    test_target:     { min: 10, type: "text" },
+    product_context: { min: 10, type: "text" },
+    uncertainty:     { min: 1,  type: "select" },
+    constraints:     { min: 5,  type: "text" }
+  };
+
+  ["test_target", "product_context", "constraints"].forEach(function (id) {
+    const el = document.getElementById(id);
+    const counter = document.getElementById("count-" + id);
+    const max = el.getAttribute("maxlength");
+    el.addEventListener("input", function () {
+      counter.textContent = el.value.length + " / " + max;
+    });
+  });
+
+  Object.keys(rules).forEach(function (id) {
+    const el = document.getElementById(id);
+    el.addEventListener("blur", function () { validateField(id); });
+  });
+
+  function validateField(id) {
+    const rule = rules[id];
+    const el = document.getElementById(id);
+    const wrap = document.querySelector('[data-field="' + id + '"]');
+    const value = (el.value || "").trim();
+    const ok = value.length >= rule.min;
+    if (!ok) { wrap.classList.add("invalid"); return false; }
+    wrap.classList.remove("invalid");
+    return true;
+  }
+
+  function validateAll() {
+    let ok = true;
+    Object.keys(rules).forEach(function (id) {
+      if (!validateField(id)) ok = false;
+    });
+    return ok;
+  }
+
+  function formatUserMessage(inputs) {
+    const labels = {
+      comprehension: "Comprehension (do people understand it)",
+      preference: "Preference (which version works better)",
+      trust: "Trust (first impression, credibility)",
+      task: "Task completion (can people act on it)"
+    };
+    return [
+      "**1. What I'm testing:**",
+      inputs.test_target.trim(),
+      "",
+      "**2. Product context:**",
+      inputs.product_context.trim(),
+      "",
+      "**3. Biggest uncertainty:**",
+      labels[inputs.uncertainty] || inputs.uncertainty,
+      "",
+      "**4. Constraints:**",
+      inputs.constraints.trim()
+    ].join("\n");
+  }
+
+  async function callClaude(apiKey, inputs, signal) {
+    const body = {
+      model: "claude-opus-4-7",
+      max_tokens: 8192,
+      thinking: { type: "adaptive" },
+      system: [
+        {
+          type: "text",
+          text: SYSTEM_PROMPT,
+          cache_control: { type: "ephemeral" }
+        }
+      ],
+      messages: [
+        { role: "user", content: formatUserMessage(inputs) }
+      ]
+    };
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify(body),
+      signal: signal
+    });
+
+    if (!response.ok) {
+      let detail = "";
+      try {
+        const err = await response.json();
+        if (err && err.error && err.error.message) detail = err.error.message;
+      } catch (e) { /* body was not JSON */ }
+      throwHttpError(response.status, detail);
+    }
+
+    const data = await response.json();
+    const text = (data.content || [])
+      .filter(function (b) { return b.type === "text"; })
+      .map(function (b) { return b.text; })
+      .join("")
+      .trim();
+    if (!text) throw new Error("The API returned no text content. Try again.");
+    return text;
+  }
+
+  function throwHttpError(status, detail) {
+    let msg;
+    if (status === 401) msg = "The API key was rejected. Check that you copied the full key and that it is active.";
+    else if (status === 403) msg = "This API key does not have access to Claude Opus 4.7. Check your key's model permissions.";
+    else if (status === 404) msg = "The requested model was not found. The tool calls claude-opus-4-7; your key may not have access to this model yet.";
+    else if (status === 429) msg = "Rate limited by the API. Wait a moment and try again.";
+    else if (status === 413) msg = "The request was too large. Shorten your inputs and try again.";
+    else if (status >= 500) msg = "The Claude API had a server error. Try again in a moment.";
+    else msg = "The API returned an error (HTTP " + status + ").";
+    if (detail) msg += " Details: " + detail;
+    const e = new Error(msg);
+    e.status = status;
+    throw e;
+  }
+
+  // Markdown → HTML (subset matching the generator's output)
+  function mdToHtml(src) {
+    const esc = src
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    const lines = esc.split("\n");
+    const out = [];
+    let inOl = false;
+    let inBq = false;
+    let paraBuf = [];
+
+    function flushPara() {
+      if (paraBuf.length) {
+        out.push("<p>" + inline(paraBuf.join(" ")) + "</p>");
+        paraBuf = [];
+      }
+    }
+    function closeOl() { if (inOl) { out.push("</ol>"); inOl = false; } }
+    function closeBq() { if (inBq) { out.push("</blockquote>"); inBq = false; } }
+    function closeAll() { flushPara(); closeOl(); closeBq(); }
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trimEnd();
+      if (line.trim() === "") { flushPara(); closeOl(); closeBq(); continue; }
+
+      let m;
+      if (m = line.match(/^#\s+(.*)$/)) {
+        closeAll();
+        out.push("<h1>" + inline(m[1]) + "</h1>");
+        continue;
+      }
+      if (m = line.match(/^##\s+(.*)$/)) {
+        closeAll();
+        out.push("<h2>" + inline(m[1]) + "</h2>");
+        continue;
+      }
+      if (line.trim() === "---") {
+        closeAll();
+        out.push("<hr>");
+        continue;
+      }
+      if (m = line.match(/^\d+\.\s+(.*)$/)) {
+        flushPara(); closeBq();
+        if (!inOl) { out.push("<ol>"); inOl = true; }
+        out.push("<li>" + inline(m[1]) + "</li>");
+        continue;
+      }
+      if (m = line.match(/^>\s?(.*)$/)) {
+        flushPara(); closeOl();
+        if (!inBq) { out.push("<blockquote>"); inBq = true; }
+        out.push("<p>" + inline(m[1]) + "</p>");
+        continue;
+      }
+      closeOl(); closeBq();
+      paraBuf.push(line.trim());
+    }
+    closeAll();
+    return out.join("\n");
+  }
+
+  function inline(s) {
+    return s
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+
+  const form = document.getElementById("protocol-form");
+  const output = document.getElementById("output");
+  const outputSection = document.getElementById("output-section");
+  const submitBtn = document.getElementById("submit-btn");
+  const submitLabel = document.getElementById("submit-label");
+  const apiError = document.getElementById("api-error");
+  const apiErrorDetail = document.getElementById("api-error-detail");
+  let lastMarkdown = "";
+  let inFlight = null;
+
+  function setLoading(loading) {
+    submitBtn.disabled = loading;
+    if (loading) {
+      submitLabel.textContent = "Generating...";
+      const s = document.createElement("span");
+      s.className = "spinner";
+      submitBtn.appendChild(s);
+    } else {
+      submitLabel.textContent = "Generate protocol";
+      const s = submitBtn.querySelector(".spinner");
+      if (s) s.remove();
+    }
+  }
+
+  function showError(msg) {
+    apiErrorDetail.textContent = msg;
+    apiError.classList.add("visible");
+  }
+  function clearError() {
+    apiError.classList.remove("visible");
+    apiErrorDetail.textContent = "";
+  }
+
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    clearError();
+    if (!validateAll()) {
+      const firstInvalid = document.querySelector(".field.invalid");
+      if (firstInvalid) {
+        const focusable = firstInvalid.querySelector("textarea, input, select");
+        if (focusable) focusable.focus();
+      }
+      return;
+    }
+    if (inFlight) inFlight.abort();
+    inFlight = new AbortController();
+    const timeoutId = setTimeout(function () { inFlight.abort(); }, 60000);
+
+    const apiKey = document.getElementById("api_key").value.trim();
+    const inputs = {
+      test_target: document.getElementById("test_target").value,
+      product_context: document.getElementById("product_context").value,
+      uncertainty: document.getElementById("uncertainty").value,
+      constraints: document.getElementById("constraints").value
+    };
+
+    setLoading(true);
+    try {
+      lastMarkdown = await callClaude(apiKey, inputs, inFlight.signal);
+      output.innerHTML = mdToHtml(lastMarkdown);
+      outputSection.classList.add("visible");
+      outputSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      if (err.name === "AbortError") {
+        showError("The request took too long and was canceled. Try again, or shorten your inputs.");
+      } else {
+        showError(err.message || "Unknown error.");
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      inFlight = null;
+      setLoading(false);
+    }
+  });
+
+  document.getElementById("copy-btn").addEventListener("click", function () {
+    if (!lastMarkdown) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastMarkdown).then(showToast, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      const ta = document.createElement("textarea");
+      ta.value = lastMarkdown;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast(); } catch (err) {}
+      document.body.removeChild(ta);
+    }
+  });
+
+  document.getElementById("download-btn").addEventListener("click", function () {
+    if (!lastMarkdown) return;
+    const blob = new Blob([lastMarkdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = "content-test-protocol-" + stamp + ".md";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  function showToast() {
+    const toast = document.getElementById("toast");
+    toast.classList.add("show");
+    setTimeout(function () { toast.classList.remove("show"); }, 1400);
+  }
+
+  document.getElementById("print-btn").addEventListener("click", function () {
+    window.print();
+  });
+})();
+</script>
+</body>
+</html>
